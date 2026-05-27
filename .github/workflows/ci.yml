@@ -1,42 +1,76 @@
-name: ci
+name: week-17-ci
 
 on:
   push:
+    branches: [ "master", "main" ]
   pull_request:
+    branches: [ "master", "main" ]
 
 jobs:
-  tests:
+  build:
     runs-on: ubuntu-latest
     env:
-      WEEK: "01"
-      GROUP: "431"
-      STUDENT_ID: "s01"
-      IMAGE_NAME: "В этом месте вам необходимо"
+      WEEK: "17"
+      SERVICE_DIR: weeks/week-17/room-booking-service
+      IMAGE_NAME: bookings-s19
+      GOWORK: "off"
+      GOTOOLCHAIN: "local"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
-      - name: Установка зависимостей
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install assignment test dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Линтер (необязательно)
-        run: |
-          echo "В этом месте вам необходимо: добавить шаг линтера (ruff/flake8)"
-      - name: Запуск тестов
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: weeks/week-17/room-booking-service/go.sum
+
+      - name: Run week-17 assignment tests
         run: make test WEEK=${{ env.WEEK }}
-      - name: Сборка Docker-образа
+
+      - name: Check Go formatting
+        run: test -z "$(gofmt -l .)"
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Run service tests
+        run: go test ./...
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Build Linux binaries
+        run: make build-linux DOCKER_GOARCH=amd64
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Build Docker image
+        run: docker build -t $IMAGE_NAME:${{ github.sha }} .
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Validate Helm chart
         run: |
-          docker build -t $IMAGE_NAME -f weeks/week-10/Dockerfile weeks/week-10
-      - name: Подготовка артефактов
-        run: |
-          mkdir -p artifacts
-          cp weeks/week-10/report.md artifacts/ || true
-          cp weeks/week-14/README.md artifacts/ || true
-      - name: Публикация артефактов
+          helm lint chart
+          helm template bookings-release chart > /tmp/bookings-manifest.yaml
+        working-directory: ${{ env.SERVICE_DIR }}
+
+      - name: Upload report and manifest
         uses: actions/upload-artifact@v4
         with:
-          name: build-artifacts
-          path: artifacts
+          name: bookings-s19-result
+          path: |
+            weeks/week-17/course-report/report.pdf
+            /tmp/bookings-manifest.yaml

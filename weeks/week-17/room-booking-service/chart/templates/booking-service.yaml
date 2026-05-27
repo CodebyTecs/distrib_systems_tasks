@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.booking.service }}
+spec:
+  selector:
+    app: {{ .Values.booking.app }}
+  ports:
+    - protocol: TCP
+      port: {{ .Values.booking.port }}
+      targetPort: {{ .Values.booking.port }}
+  type: ClusterIP

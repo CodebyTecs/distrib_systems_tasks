@@ -1,6 +1,6 @@
 apiVersion: v2
-name: zamenite-na-k8s-app
-description: Пример чарта
+name: profiles-app
+description: Helm chart for profiles service
 type: application
 version: 0.1.0
 appVersion: "1.0"

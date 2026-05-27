@@ -1,6 +1,18 @@
 replicaCount: 2
+
 image:
-  repository: primer/obraz
+  repository: profiles-s19
   tag: "stage"
+
 service:
-  port: 8000
+  name: profiles-svc-s19
+  type: ClusterIP
+  port: 8225
+
+resources:
+  requests:
+    cpu: "150m"
+    memory: "192Mi"
+  limits:
+    cpu: "400m"
+    memory: "384Mi"

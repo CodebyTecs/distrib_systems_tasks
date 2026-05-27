@@ -1,13 +1,16 @@
-# В этом файле вам необходимо использовать multi-stage и заменить порт и путь к приложению по своему варианту
-FROM python:3.11-slim AS builder
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --prefix=/install -r requirements.txt
+FROM golang:1.25.5 AS builder
+WORKDIR /src/app
 
-FROM python:3.11-slim
+COPY app/go.mod app/go.sum ./
+RUN go mod download
+
+COPY app/ ./
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o week10 ./cmd/shipments-service
+
+FROM scratch
 WORKDIR /app
-COPY --from=builder /install /usr/local
-COPY . .
-# В этом месте вам необходимо заменить на порт из вашего варианта
-EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+COPY --from=builder /src/app/week10 ./week10
+
+EXPOSE 8287
+ENTRYPOINT ["./week10"]

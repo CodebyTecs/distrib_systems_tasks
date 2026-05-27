@@ -1,2 +1,175 @@
 <!doctype html>
-<!-- В этом месте вам необходимо: реализуйте WebRTC клиент -->
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>comments-s19 | WebRTC Chat</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 20px auto; }
+    input, button { padding: 8px; margin: 4px 0; }
+    #chat { width: 100%; }
+    #messages, #log {
+      border: 1px solid #999;
+      padding: 8px;
+      min-height: 120px;
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>WebRTC Chat (comments-s19)</h2>
+  <p>Откройте страницу в двух вкладках. В обеих нажмите Connect, в одной Start Offer.</p>
+
+  <button id="connectBtn">Connect signaling</button>
+  <button id="offerBtn" disabled>Start offer</button>
+  <div>DataChannel: <span id="dcState">closed</span></div>
+
+  <div id="messages"></div>
+
+  <input id="chat" placeholder="message" />
+  <button id="sendBtn" disabled>Send</button>
+
+  <div id="log"></div>
+
+  <script>
+    const wsUrl = "ws://localhost:8765/ws";
+
+    const connectBtn = document.getElementById("connectBtn");
+    const offerBtn = document.getElementById("offerBtn");
+    const dcState = document.getElementById("dcState");
+    const chatInput = document.getElementById("chat");
+    const sendBtn = document.getElementById("sendBtn");
+    const messages = document.getElementById("messages");
+    const logBox = document.getElementById("log");
+
+    let ws;
+    let pc;
+    let dc;
+
+    function log(text) {
+      logBox.textContent += text + "\n";
+    }
+
+    function addMessage(text) {
+      messages.textContent += text + "\n";
+    }
+
+    function sendSignal(data) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+      }
+    }
+
+    function bindChannel(channel) {
+      dc = channel;
+
+      dc.onopen = () => {
+        dcState.textContent = "open";
+        sendBtn.disabled = false;
+        log("data channel opened");
+      };
+
+      dc.onclose = () => {
+        dcState.textContent = "closed";
+        sendBtn.disabled = true;
+        log("data channel closed");
+      };
+
+      dc.onmessage = (e) => {
+        addMessage("Peer: " + e.data);
+      };
+    }
+
+    function getPeer() {
+      if (pc) return pc;
+
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+      });
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          sendSignal({ type: "candidate", candidate: e.candidate });
+        }
+      };
+
+      pc.ondatachannel = (e) => {
+        bindChannel(e.channel);
+      };
+
+      return pc;
+    }
+
+    async function onSignal(text) {
+      const msg = JSON.parse(text);
+      const peer = getPeer();
+
+      if (msg.type === "offer") {
+        await peer.setRemoteDescription(msg.sdp);
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        sendSignal({ type: "answer", sdp: peer.localDescription });
+        log("answer sent");
+      } else if (msg.type === "answer") {
+        await peer.setRemoteDescription(msg.sdp);
+        log("answer received");
+      } else if (msg.type === "candidate") {
+        try {
+          await peer.addIceCandidate(msg.candidate);
+        } catch (e) {
+          log("ice error: " + e);
+        }
+      }
+    }
+
+    connectBtn.onclick = () => {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        log("signaling connected");
+        offerBtn.disabled = false;
+      };
+      ws.onmessage = async (e) => {
+        await onSignal(e.data);
+      };
+      ws.onclose = () => {
+        log("signaling closed");
+      };
+      ws.onerror = () => {
+        log("signaling error");
+      };
+    };
+
+    offerBtn.onclick = async () => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        log("connect signaling first");
+        return;
+      }
+
+      const peer = getPeer();
+      if (!dc) {
+        bindChannel(peer.createDataChannel("chat"));
+      }
+
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      sendSignal({ type: "offer", sdp: peer.localDescription });
+      log("offer sent");
+    };
+
+    sendBtn.onclick = () => {
+      const text = chatInput.value.trim();
+      if (!text || !dc || dc.readyState !== "open") return;
+      dc.send(text);
+      addMessage("You: " + text);
+      chatInput.value = "";
+    };
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        sendBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>

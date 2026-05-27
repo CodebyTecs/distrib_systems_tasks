@@ -1,3 +1,8 @@
-.venv
-__pycache__
-*.pyc
+.git
+.vscode
+.idea
+bin
+tmp
+*.log
+coverage.out
+.env

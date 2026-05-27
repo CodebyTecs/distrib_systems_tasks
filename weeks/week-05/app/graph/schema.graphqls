@@ -1,0 +1,16 @@
+type Log {
+    id: ID!
+    name: String!
+}
+
+type Query {
+    log(id: ID!): Log
+}
+
+input NewLog {
+    name: String!
+}
+
+type Mutation {
+    createLog(input: NewLog!): Log!
+}

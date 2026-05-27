@@ -33,3 +33,34 @@
 make test WEEK=17
 ```
 Тест проверит наличие основных файлов и документации.
+
+## Реализация
+
+Проект находится в папке `room-booking-service`.
+
+Тема: бронирование переговорок.
+
+Код проекта: `bookings-s19`.
+
+Состав:
+
+- `bookings-svc-s19` — основной сервис бронирования на Go.
+- `notification` — сервис уведомлений, читает события из Kafka.
+- `gateway` — nginx, принимает запросы на `/api`.
+- `db` — PostgreSQL.
+- `kafka` — брокер событий.
+
+Запуск:
+
+```bash
+cd weeks/week-17/room-booking-service
+make up
+```
+
+Проверки проекта:
+
+```bash
+cd weeks/week-17/room-booking-service
+go test ./...
+docker compose config
+```

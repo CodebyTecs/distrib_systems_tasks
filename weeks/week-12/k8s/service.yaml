@@ -1,1 +1,12 @@
-# В этом месте вам необходимо: Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-svc-s19
+spec:
+  selector:
+    app: notifications-app
+  ports:
+    - protocol: TCP
+      port: 8191
+      targetPort: 8191
+  type: ClusterIP

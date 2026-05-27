@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.notification.app }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.notification.app }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.notification.app }}
+    spec:
+      containers:
+        - name: {{ .Values.notification.container }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["./notification-service"]
+          ports:
+            - containerPort: {{ .Values.notification.port }}
+          env:
+            - name: NOTIFICATION_HTTP_PORT
+              value: "{{ .Values.notification.port }}"
+            - name: KAFKA_BROKERS
+              value: "{{ .Values.env.kafkaBrokers }}"
+            - name: KAFKA_TOPIC
+              value: "{{ .Values.env.kafkaTopic }}"
+            - name: KAFKA_GROUP_ID
+              value: notification-service
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.path }}
+              port: {{ .Values.notification.port }}
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.path }}
+              port: {{ .Values.notification.port }}
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          resources:
+            requests:
+              cpu: "{{ .Values.resources.requests.cpu }}"
+              memory: "{{ .Values.resources.requests.memory }}"
+            limits:
+              cpu: "{{ .Values.resources.limits.cpu }}"
+              memory: "{{ .Values.resources.limits.memory }}"

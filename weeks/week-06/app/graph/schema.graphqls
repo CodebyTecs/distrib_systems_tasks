@@ -1,0 +1,16 @@
+type Task {
+    id: ID!
+    name: String!
+}
+
+type Query {
+    task(id: ID!): Task
+}
+
+input NewTask {
+    name: String!
+}
+
+type Mutation {
+    createTask(input: NewTask!): Task!
+}

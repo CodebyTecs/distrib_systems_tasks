@@ -1,0 +1,15 @@
+go 1.25.5
+
+use (
+	./weeks/week-01/app
+	./weeks/week-02/app
+	./weeks/week-03/app
+	./weeks/week-03/tests
+	./weeks/week-04/app
+	./weeks/week-05/app
+	./weeks/week-06/app
+	./weeks/week-07/app
+	./weeks/week-08/app
+	./weeks/week-09/starter
+	./weeks/week-11/app
+)

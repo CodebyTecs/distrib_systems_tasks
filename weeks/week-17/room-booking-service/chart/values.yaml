@@ -1,0 +1,41 @@
+replicaCount: 1
+
+image:
+  repository: bookings-s19
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+booking:
+  app: bookings-app
+  container: bookings-container
+  service: bookings-svc-s19
+  port: 8152
+
+notification:
+  app: notification-app
+  container: notification-container
+  service: notification-svc
+  port: 8160
+
+env:
+  dbUrl: postgres://postgres:postgres@postgres:5432/room_booking?sslmode=disable
+  jwtSecret: test-secret
+  kafkaBrokers: kafka:9092
+  kafkaTopic: booking-events
+
+probes:
+  path: /health
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "300m"
+    memory: "256Mi"

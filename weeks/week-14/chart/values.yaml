@@ -1,0 +1,33 @@
+replicaCount: 1
+
+app:
+  name: bookings-app
+
+container:
+  name: bookings-container
+
+image:
+  repository: bookings-s19
+  tag: "latest"
+
+service:
+  name: bookings-svc-s19
+  type: ClusterIP
+  port: 8152
+
+probes:
+  path: /health
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "300m"
+    memory: "256Mi"

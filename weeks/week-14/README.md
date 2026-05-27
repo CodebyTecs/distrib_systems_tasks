@@ -16,7 +16,74 @@
    - Используйте кэширование слоев, чтобы не ждать вечность.
 4. **Publish**: Опубликовать образ в Registry (Docker Hub) или сохранить как артефакт.
 
-Для задания достаточно описать этот процесс в файле (мы не требуем реального CI раннера, но если есть возможность — настройте GitHub Actions).
+Для задания достаточно описать этот процесс в файле (мы не требуем реального CI раннера, но если есть возможность — настройте GitLab CI или GitHub Actions).
+
+## Псевдокод `.gitlab-ci.yml`
+
+```yaml
+stages:
+  - lint
+  - test
+  - build
+  - package
+
+variables:
+  WEEK: "14"
+  GROUP: "433"
+  STUDENT_ID: "s19"
+  IMAGE_NAME: "bookings-s19"
+  CHART_DIR: "weeks/week-14/chart"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+
+cache:
+  paths:
+    - .cache/pip
+
+lint:
+  stage: lint
+  image: python:3.11
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install flake8
+    - flake8 coursekit tools weeks/week-14/tests --count --select=E9,F63,F7,F82 --show-source --statistics
+
+test:
+  stage: test
+  image: python:3.11
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pytest weeks/week-14/tests
+
+build:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_SHA -f weeks/week-10/Dockerfile weeks/week-10
+    - docker save $IMAGE_NAME:$CI_COMMIT_SHA -o bookings-s19.tar
+  artifacts:
+    paths:
+      - bookings-s19.tar
+
+package:
+  stage: package
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache helm
+  script:
+    - helm lint $CHART_DIR
+    - helm template bookings-release $CHART_DIR > bookings-manifest.yaml
+    - helm package $CHART_DIR
+  artifacts:
+    paths:
+      - bookings-manifest.yaml
+      - bookings-app-0.1.0.tgz
+```
 
 ## Что сдавать
 1. Конфигурационный файл пайплайна.

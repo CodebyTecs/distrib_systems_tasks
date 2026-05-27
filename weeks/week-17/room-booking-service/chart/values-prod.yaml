@@ -1,0 +1,15 @@
+replicaCount: 3
+
+image:
+  tag: "prod"
+
+env:
+  jwtSecret: change-me-in-secret
+
+resources:
+  requests:
+    cpu: "200m"
+    memory: "256Mi"
+  limits:
+    cpu: "600m"
+    memory: "512Mi"

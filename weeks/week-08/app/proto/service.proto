@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package items.v1;
+
+option go_package = "week08/app/gen;gen";
+
+service ItemsService {
+  rpc CreateItem (CreateItemRequest) returns (CreateItemResponse);
+  rpc StreamItems (StreamItemsRequest) returns (stream Item);
+}
+
+message Item {
+  int64 id = 1;
+  string name = 2;
+}
+
+message CreateItemRequest {
+  int64 id = 1;
+  string name = 2;
+}
+
+message CreateItemResponse {
+  string result = 1;
+}
+
+message StreamItemsRequest {
+  int64 count = 1;
+}
